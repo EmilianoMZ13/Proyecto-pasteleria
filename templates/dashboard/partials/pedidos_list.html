@@ -1,0 +1,33 @@
+{% comment %} Partial que devuelve la tabla de pedidos para el modal {% endcomment %}
+{% if pedidos_cliente %}
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nº Pedido</th>
+                <th>Productos</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pedido in pedidos_cliente %}
+            <tr class="pedido-row" data-pedido-id="{{ pedido.id }}" style="cursor: pointer;">
+                <td><strong>{{ pedido.numero_pedido }}</strong></td>
+                <td>
+                    {% for it in pedido.items.all %}
+                        {{ it.pastel.nombre }} ({{ it.cantidad }})<br>
+                    {% endfor %}
+                </td>
+                <td>{{ pedido.fecha_pedido|date:"d/m/Y H:i" }}</td>
+                <td>{{ pedido.get_estado_display }}</td>
+                <td>${{ pedido.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p>No tienes pedidos aún.</p>
+{% endif %}

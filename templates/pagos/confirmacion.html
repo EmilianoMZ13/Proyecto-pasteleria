@@ -1,0 +1,158 @@
+ {% extends 'base.html' %}
+
+{% block content %}
+<div class="container confirmation-page">
+    <div class="confirmation-box">
+        <div class="success-icon"></div>
+        <h2>¡Pedido Confirmado!</h2>
+        
+        <div class="order-info">
+            <div class="info-row">
+                <span class="label">Número de Pedido:</span>
+                <span class="value"><strong>{{ pedido.numero_pedido }}</strong></span>
+            </div>
+            <div class="info-row">
+                <span class="label">Total:</span>
+                <span class="value"><strong style="color: #27ae60;">${{ pedido.total }}</strong></span>
+            </div>
+            <div class="info-row">
+                <span class="label">Fecha de Entrega:</span>
+                <span class="value">{{ pedido.fecha_entrega|date:"d/m/Y H:i" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Tipo de Entrega:</span>
+                <span class="value">
+                    {% if pedido.tipo_entrega == 'tienda' %}
+                         Recoger en la tienda
+                    {% else %}
+                        &#x1F4CD; Envío a domicilio
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        
+        {% if pago %}
+        <div class="payment-info">
+            <h4>Información del Pago</h4>
+            <div class="info-row">
+                <span class="label">Método de Pago:</span>
+                <span class="value">{{ pago.get_metodo_pago_display }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Estado:</span>
+                <span class="value">
+                    <span class="badge bg-success">{{ pago.get_estado_display }}</span>
+                </span>
+            </div>
+        </div>
+        {% else %}
+        <div class="payment-info">
+            <p class="text-warning"> No se ha registrado un pago para este pedido.</p>
+        </div>
+        {% endif %}
+        
+        <div class="next-steps">
+            <h4>Próximos Pasos:</h4>
+            <ul>
+                <li>Te enviaremos una confirmación por correo electrónico</li>
+                <li>Recibirás actualizaciones sobre el estado de tu pedido</li>
+                <li>Contacta con nosotros si tienes preguntas</li>
+            </ul>
+        </div>
+        
+        <div class="button-group">
+            <a href="{% url 'pagos:descargar_comprobante' pedido.id %}" class="btn btn-primary btn-lg"> Ver Comprobante</a>
+            <a href="{% url 'pagos:descargar_comprobante' pedido.id %}?format=pdf" class="btn btn-danger btn-lg"> Descargar PDF</a>
+            <a href="{% url 'dashboard_cliente' %}" class="btn btn-outline-secondary btn-lg">← Volver a Mi Panel</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.confirmation-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+    padding: 30px 0;
+}
+
+.confirmation-box {
+    background: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    max-width: 500px;
+    text-align: center;
+}
+
+.success-icon {
+    font-size: 4em;
+    margin-bottom: 20px;
+}
+
+.confirmation-box h2 {
+    color: #27ae60;
+    margin-bottom: 30px;
+}
+
+.confirmation-box h4 {
+    color: #2c3e50;
+    margin-top: 30px;
+    margin-bottom: 15px;
+    text-align: left;
+}
+
+.order-info, .payment-info {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-row .label {
+    color: #7f8c8d;
+    font-weight: 500;
+}
+
+.info-row .value {
+    color: #2c3e50;
+    text-align: right;
+}
+
+.next-steps {
+    text-align: left;
+    background: #e8f4f8;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #3498db;
+    margin-bottom: 30px;
+}
+
+.next-steps ul {
+    margin: 10px 0;
+    padding-left: 20px;
+}
+
+.next-steps li {
+    margin: 8px 0;
+    color: #2c3e50;
+}
+
+.button-group {
+    text-align: center;
+}
+</style>
+{% endblock %}

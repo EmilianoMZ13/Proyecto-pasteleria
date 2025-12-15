@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container cart-page">
+    <h2> Carrito de Compras</h2>
+    
+    {% if items %}
+    
+    <div class="cart-items-section mb-5">
+        <h3>Artículos Seleccionados</h3>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Cantidad</th>
+                        <th>Precio Unitario</th>
+                        <th>Subtotal</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for it in items %}
+                    <tr>
+                        <td>
+                            <strong>{{ it.pastel.nombre }}</strong>
+                            {% if it.pastel.descripcion %}
+                            <br><small class="text-muted">{{ it.pastel.descripcion|truncatechars:60 }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'cart_update' %}" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="pastel_id" value="{{ it.pastel.id }}">
+                                <input type="number" name="cantidad" min="1" max="10" value="{{ it.cantidad }}" style="width:70px;" class="form-control form-control-sm">
+                                <button type="submit" class="btn btn-sm btn-outline-primary mt-1">Actualizar</button>
+                            </form>
+                        </td>
+                        <td>${{ it.pastel.precio }}</td>
+                        <td><strong>${{ it.subtotal }}</strong></td>
+                        <td>
+                            <form method="post" action="{% url 'cart_remove' %}" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="pastel_id" value="{{ it.pastel.id }}">
+                                <button class="btn btn-sm btn-danger" type="submit">🗑️ Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+     
+    <div class="cart-summary-section mb-5 p-4" style="background: #f8f9fa; border-radius: 8px;">
+        <div class="row">
+            <div class="col-md-6">
+                <h4>Resumen de Compra</h4>
+                <div class="summary-item d-flex justify-content-between mb-2">
+                    <span>Subtotal:</span>
+                    <strong>${{ total }}</strong>
+                </div>
+                <div class="summary-item d-flex justify-content-between mb-2">
+                    <span>Impuestos:</span>
+                    <strong>Incluido</strong>
+                </div>
+                <hr>
+                <div class="summary-total d-flex justify-content-between">
+                    <span style="font-size: 1.2em;">Total:</span>
+                    <strong style="font-size: 1.2em; color: #3498db;">${{ total }}</strong>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h4>Información Útil</h4>
+                <ul class="list-unstyled">
+                    <li>&#x2713; Los pasteles se hacen bajo pedido</li>
+                    <li>&#x2713; Tiempo mínimo de entrega: 24 horas
+                    <li>&#x2713; Puedes recoger en la tienda física</li>
+                    <li>&#x2713; También ofrecemos envío a domicilio</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+     
+    <div class="delivery-section">
+        <form method="post" action="{% url 'cart_checkout' %}" id="checkout-form">
+            {% csrf_token %}
+            
+            <h3>&#x1F4E6; Detalles de Entrega y Recepción</h3>
+            
+             
+            <div class="form-section mb-4 p-3" style="border: 1px solid #dee2e6; border-radius: 8px;">
+                <h4>¿Cómo deseas recibir tu pedido?</h4>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="radio" name="tipo_entrega" id="entrega_domicilio" value="domicilio" checked>
+                    <label class="form-check-label" for="entrega_domicilio">
+                        <strong>&#x1F4CD; Envío a Domicilio</strong>
+                        <small class="d-block text-muted">Entrega en tu dirección</small>
+                    </label>
+                </div>
+                <div id="domicilio-form" class="mt-3 p-3" style="background: #f0f0f0; border-radius: 5px;">
+                    <div class="form-group mb-3">
+                        <label for="nombre_receptor">Nombre del Receptor:</label>
+                        <input type="text" class="form-control" id="nombre_receptor" name="nombre_receptor" placeholder="Ej: Juan Pérez">
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="telefono_entrega">Teléfono de Contacto:</label>
+                        <input type="tel" class="form-control" id="telefono_entrega" name="telefono_entrega" placeholder="Ej: +1 234 567 8900">
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="direccion_entrega">Dirección Completa:</label>
+                        <textarea class="form-control" id="direccion_entrega" name="direccion_entrega" rows="3" placeholder="Calle, número, apartamento, ciudad, código postal"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-check mb-3 mt-4">
+                    <input class="form-check-input" type="radio" name="tipo_entrega" id="entrega_tienda" value="tienda">
+                    <label class="form-check-label" for="entrega_tienda">
+                        <strong> Recoger en la Tienda</strong>
+                        <small class="d-block text-muted">Recoge tu pedido en nuestra ubicación</small>
+                    </label>
+                </div>
+                <div id="tienda-form" class="mt-3 p-3" style="background: #f0f0f0; border-radius: 5px; display: none;">
+                    <div class="alert alert-info">
+                        <strong>Nuestra Tienda:</strong>
+                        <div id="tienda-info" style="margin-top:8px;">
+                            &#x1F4CD; [AGREGÁ LA DIRECCIÓN AQUÍ]<br>
+                            &#x1F4DE; [AGREGÁ EL TELÉFONO AQUÍ]<br>
+                            &#x1F550; Horario: Lunes a Viernes 9am-6pm, Sábados 10am-2pm
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="hora_recogida">Hora Preferida de Recogida:</label>
+                        <input type="time" class="form-control" id="hora_recogida" name="hora_recogida">
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="form-section mb-4 p-3" style="border: 1px solid #dee2e6; border-radius: 8px;">
+                <h4>&#x1F4C5; Fecha de Entrega/Recogida</h4>
+                <div class="form-group">
+                    <label for="fecha_entrega">Selecciona la fecha (mínimo 24 horas desde ahora):</label>
+                    <input type="datetime-local" id="fecha_entrega" name="fecha_entrega" class="form-control form-control-lg" required>
+                </div>
+            </div>
+
+            
+            <div class="form-actions d-flex gap-3 justify-content-between">
+                <a href="{% url 'dashboard_cliente' %}" class="btn btn-secondary btn-lg">← Seguir Comprando</a>
+                <button class="btn btn-success btn-lg" type="submit">💳 Continuar a Pago →</button>
+            </div>
+        </form>
+    </div>
+
+    {% else %}
+        <div class="empty-cart text-center py-5">
+            <h3>Tu carrito está vacío </h3>
+            <p class="text-muted">Aún no has añadido ningún pastel a tu carrito.</p>
+            <a href="{% url 'dashboard_cliente' %}" class="btn btn-primary btn-lg">Ver Catálogo de Pasteles</a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.cart-page {
+    padding: 30px 0;
+}
+
+.cart-items-section, .delivery-section {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    margin-bottom: 30px;
+}
+
+.form-section h4 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #3498db;
+    padding-bottom: 10px;
+}
+
+.form-check-label {
+    cursor: pointer;
+    padding-left: 10px;
+}
+
+.summary-item {
+    font-size: 1.05em;
+}
+
+.form-actions {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 2px solid #eee;
+}
+</style>
+
+<script>
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const input = document.getElementById('fecha_entrega');
+        if (input) {
+            const now = new Date();
+            now.setHours(now.getHours() + 24);
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            input.min = `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        
+        const radioButtons = document.querySelectorAll('input[name="tipo_entrega"]');
+        const domicilioForm = document.getElementById('domicilio-form');
+        const tiendaForm = document.getElementById('tienda-form');
+
+        radioButtons.forEach(radio => {
+            radio.addEventListener('change', function() {
+                if (this.value === 'domicilio') {
+                    domicilioForm.style.display = 'block';
+                    tiendaForm.style.display = 'none';
+                } else {
+                    domicilioForm.style.display = 'none';
+                    tiendaForm.style.display = 'block';
+                }
+            });
+        });
+
+        
+        const tiendaData = window.PASTELERIA_CONFIG || {};
+        const tiendaInfo = document.getElementById('tienda-info');
+        if (tiendaInfo) {
+            tiendaInfo.innerHTML = `&#x1F4CD; ${tiendaData.direccion || '[AGREGÁ LA DIRECCIÓN AQUÍ]'}<br>&#x1F4DE; ${tiendaData.telefono || '[AGREGÁ EL TELÉFONO AQUÍ]'}<br>&#x1F550; ${tiendaData.horario || 'Lunes a Viernes 9am-6pm, Sábados 10am-2pm'}`;
+        }
+
+        
+        document.getElementById('checkout-form').addEventListener('submit', function(e) {
+            const tipoEntrega = document.querySelector('input[name="tipo_entrega"]:checked').value;
+            
+            if (tipoEntrega === 'domicilio') {
+                const nombre = document.getElementById('nombre_receptor').value.trim();
+                const telefono = document.getElementById('telefono_entrega').value.trim();
+                const direccion = document.getElementById('direccion_entrega').value.trim();
+
+                
+                if (!nombre) {
+                    e.preventDefault(); alert('Nombre del receptor es requerido.'); return;
+                }
+                
+                const digits = telefono.replace(/\D/g, '');
+                if (!telefono || digits.length < 7) {
+                    e.preventDefault(); alert('Teléfono inválido. Incluye código de país si aplica.'); return;
+                }
+                if (!direccion || direccion.length < 10) {
+                    e.preventDefault(); alert('Dirección demasiado corta. Incluye calle, número y ciudad.'); return;
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,384 @@
+ {% extends 'base.html' %}
+
+{% block content %}
+<div class="container comprobante-page">
+    <div class="comprobante-box">
+        <div class="comprobante-header">
+            <h1>&#x1F370; PASTELERÍA</h1>
+            <h2>COMPROBANTE DE PAGO</h2>
+        </div>
+
+        <div class="divider"></div>
+
+        
+        <div class="comprobante-info">
+            <div class="info-column">
+                <div class="info-item">
+                    <span class="label">Número de Comprobante:</span>
+                    <span class="value">{{ pago.referencia }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Número de Pedido:</span>
+                    <span class="value">{{ pedido.numero_pedido }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Fecha y Hora:</span>
+                    <span class="value">{{ fecha_comprobante|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+            <div class="info-column">
+                <div class="info-item">
+                    <span class="label">Método de Pago:</span>
+                    <span class="value">{{ pago.get_metodo_pago_display }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Estado del Pago:</span>
+                    <span class="value badge-success">{{ pago.get_estado_display }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Monto Pagado:</span>
+                    <span class="value" style="color: #27ae60; font-weight: bold;">${{ pago.monto }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        
+        <div class="cliente-info">
+            <h4>Cliente</h4>
+            <p><strong>{{ pedido.cliente.usuario.get_full_name }}</strong></p>
+            <p>Email: {{ pedido.cliente.usuario.email }}</p>
+            {% if pedido.cliente.usuario.telefono %}
+            <p>Teléfono: {{ pedido.cliente.usuario.telefono }}</p>
+            {% endif %}
+        </div>
+
+        <div class="divider"></div>
+
+        
+        <div class="productos-section">
+            <h4>Detalle de Productos</h4>
+            <table class="productos-table">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th style="text-align: center;">Cantidad</th>
+                        <th style="text-align: right;">Precio Unit.</th>
+                        <th style="text-align: right;">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ item.pastel.nombre }}</td>
+                        <td style="text-align: center;">{{ item.cantidad }}</td>
+                        <td style="text-align: right;">${{ item.precio_unitario }}</td>
+                        <td style="text-align: right;"><strong>${{ item.subtotal }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="3" style="text-align: right;">TOTAL:</td>
+                        <td style="text-align: right;"><strong>${{ pedido.total }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="divider"></div>
+
+        
+        <div class="entrega-info">
+            <h4>Información de Entrega</h4>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="label">Tipo de Entrega:</span>
+                    <span class="value">
+                        {% if pedido.tipo_entrega == 'tienda' %}
+                            🏪 Recoger en la tienda
+                        {% elif pedido.tipo_entrega == 'domicilio' %}
+                            &#x1F4CD; Envío a domicilio
+                        {% else %}
+                            {{ pedido.get_tipo_entrega_display }}
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Fecha de Entrega:</span>
+                    <span class="value">{{ pedido.fecha_entrega|date:"d/m/Y H:i" }}</span>
+                </div>
+                {% if pedido.tipo_entrega == 'domicilio' and pedido.direccion_entrega %}
+                <div class="info-item full-width">
+                    <span class="label">Dirección de Entrega:</span>
+                    <span class="value">{{ pedido.direccion_entrega }}</span>
+                </div>
+                {% endif %}
+                {% if pedido.nombre_receptor %}
+                <div class="info-item">
+                    <span class="label">Receptor:</span>
+                    <span class="value">{{ pedido.nombre_receptor }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        
+        <div class="comprobante-footer">
+            <p>Gracias por su compra</p>
+            <p class="text-muted">Este comprobante es válido como prueba de pago.</p>
+            <p class="text-muted">Para consultas, contacte al: XXX-XXXX-XXXX</p>
+        </div>
+
+        
+        <div class="button-group">
+            <button onclick="window.print();" class="btn btn-primary">🖨️ Imprimir</button>
+            <a href="{% url 'pagos:descargar_comprobante' pedido.id %}?format=pdf" class="btn btn-danger">📄 Descargar PDF</a>
+            <a href="{% url 'dashboard_cliente' %}" class="btn btn-outline-secondary">← Volver a Mi Panel</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.comprobante-page {
+    padding: 30px 0;
+    background: #f5f6fa;
+    min-height: 100vh;
+}
+
+.comprobante-box {
+    background: white;
+    padding: 40px;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.comprobante-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.comprobante-header h1 {
+    font-size: 2em;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.comprobante-header h2 {
+    font-size: 1.2em;
+    color: #34495e;
+    margin: 10px 0 0 0;
+    font-weight: 600;
+}
+
+.divider {
+    border-top: 1px dashed #bdc3c7;
+    margin: 20px 0;
+}
+
+.comprobante-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-bottom: 20px;
+}
+
+.info-column {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.info-item .label {
+    color: #7f8c8d;
+    font-weight: 600;
+    font-size: 0.95em;
+}
+
+.info-item .value {
+    color: #2c3e50;
+    font-weight: 500;
+    text-align: right;
+}
+
+.badge-success {
+    display: inline-block;
+    background: #27ae60;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.85em;
+}
+
+.cliente-info, .entrega-info, .productos-section {
+    margin-bottom: 20px;
+}
+
+.cliente-info h4, .productos-section h4, .entrega-info h4 {
+    color: #2c3e50;
+    margin-bottom: 15px;
+    font-size: 1.1em;
+}
+
+.cliente-info p {
+    margin: 8px 0;
+    color: #34495e;
+}
+
+.productos-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+}
+
+.productos-table thead {
+    background: #ecf0f1;
+}
+
+.productos-table th {
+    padding: 12px;
+    text-align: left;
+    color: #2c3e50;
+    font-weight: 600;
+    border-bottom: 2px solid #bdc3c7;
+}
+
+.productos-table td {
+    padding: 12px;
+    border-bottom: 1px solid #ecf0f1;
+    color: #34495e;
+}
+
+.productos-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.total-row {
+    background: #ecf0f1;
+    font-weight: 600;
+}
+
+.total-row td {
+    border-top: 2px solid #bdc3c7;
+    border-bottom: none;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.info-item.full-width {
+    grid-column: 1 / -1;
+}
+
+.comprobante-footer {
+    text-align: center;
+    padding: 20px 0;
+    color: #7f8c8d;
+}
+
+.comprobante-footer p {
+    margin: 8px 0;
+}
+
+.comprobante-footer .text-muted {
+    font-size: 0.9em;
+}
+
+.button-group {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-top: 30px;
+    flex-wrap: wrap;
+}
+
+.button-group .btn {
+    padding: 12px 24px;
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background: #3498db;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    background: #2980b9;
+}
+
+.btn-danger {
+    background: #e74c3c;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c0392b;
+}
+
+.btn-outline-secondary {
+    background: white;
+    color: #7f8c8d;
+    border: 1px solid #bdc3c7;
+}
+
+.btn-outline-secondary:hover {
+    background: #ecf0f1;
+}
+
+@media print {
+    .button-group {
+        display: none;
+    }
+    
+    .comprobante-page {
+        background: white;
+        padding: 0;
+    }
+    
+    .comprobante-box {
+        box-shadow: none;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .comprobante-box {
+        padding: 20px;
+    }
+
+    .comprobante-info {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .button-group {
+        flex-direction: column;
+    }
+
+    .button-group .btn {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}

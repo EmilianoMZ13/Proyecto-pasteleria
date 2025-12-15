@@ -1,0 +1,453 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2> Bienvenido(a), {{ user.get_full_name }}</h2>
+    
+
+    
+    
+    
+    <div id="modal-info-usuario" class="modal-overlay hidden" onclick="cerrarInfoUsuario(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3>Información de tu Cuenta</h3>
+                <button class="close-btn" onclick="document.getElementById('modal-info-usuario').classList.add('hidden'); document.body.style.overflow='auto';">&#x2717;</button>
+            </div>
+            <div class="modal-body">
+                <div class="user-info-grid">
+                    <div class="info-item">
+                        <label>Nombre Completo:</label>
+                        <span>{{ usuario.get_full_name }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Usuario:</label>
+                        <span>{{ usuario.username }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Correo Electrónico:</label>
+                        <span>{{ usuario.email|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Teléfono:</label>
+                        <span>{{ usuario.telefono|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Dirección:</label>
+                        <span>{{ usuario.direccion|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Registrado desde:</label>
+                        <span>{{ usuario.fecha_registro|date:"d/m/Y" }}</span>
+                    </div>
+                    {% if cliente %}
+                    <div class="info-item">
+                        <label>Total de Pedidos:</label>
+                        <span>{{ cliente.historial_pedidos }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    
+    <div class="dashboard-section catalogo-section">
+        <div class="section-header">
+            <h3>&#x1F370; Nuestros Pasteles</h3>
+        </div>
+
+        <div class="filtros-container mb-4">
+            <form method="get" class="filtros-form">
+                <div class="form-group">
+                    <select name="categoria" class="form-control">
+                        <option value="">Todas las categorías</option>
+                        {% for cat in categorias %}
+                            <option value="{{ cat.id }}" {% if request.GET.categoria == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <input type="text" name="q" placeholder="Buscar pastel..." value="{{ request.GET.q }}" class="form-control">
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-primary" type="submit">🔍 Filtrar</button>
+                    <a href="{% url 'dashboard_cliente' %}" class="btn btn-outline-secondary">Limpiar</a>
+                </div>
+                <a href="{% url 'cart_view' %}" class="btn btn-success ms-auto">🛒 Ver Carrito</a>
+            </form>
+        </div>
+
+        {% if pasteles_disponibles %}
+            <div class="catalogo">
+                {% for pastel in pasteles_disponibles %}
+                <div class="card pastel-card">
+                    {% if pastel.imagen %}
+                        <img src="{{ pastel.imagen.url }}" class="card-img-top" alt="{{ pastel.nombre }}">
+                    {% else %}
+                        <div class="placeholder-image">&#x1F370;</div>
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ pastel.nombre }}</h5>
+                        <p class="card-text small">{{ pastel.descripcion|truncatechars:80 }}</p>
+                        {% if pastel.categoria %}
+                        <p class="card-category">{{ pastel.categoria.nombre }}</p>
+                        {% endif %}
+                        <div class="card-footer-custom">
+                            <div>
+                                <p class="card-price">${{ pastel.precio }}</p>
+                            </div>
+                            <form class="add-to-cart-form d-flex align-items-center" style="gap:8px;">
+                                {% csrf_token %}
+                                <input type="hidden" name="pastel_id" value="{{ pastel.id }}">
+                                <input type="number" name="cantidad" min="1" max="10" value="1" style="width:70px;" class="form-control form-control-sm">
+                                <button class="btn btn-primary btn-sm" type="submit">Añadir</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-center text-muted">No hay pasteles disponibles en este momento.</p>
+        {% endif %}
+    </div>
+</div>
+
+
+<div class="modal fade" id="todos-pedidos" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">&#x1F4CB; Todos Mis Pedidos</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Productos</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_cliente %}
+                            <tr>
+                                <td><strong>{{ pedido.numero_pedido }}</strong></td>
+                                <td>
+                                    {% for item in pedido.items.all %}
+                                        {{ item.pastel.nombre }}<br>
+                                    {% endfor %}
+                                </td>
+                                <td>{{ pedido.fecha_pedido|date:"d/m/Y" }}</td>
+                                <td><span class="badge bg-info">{{ pedido.get_estado_display }}</span></td>
+                                <td>${{ pedido.total }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.add-to-cart-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const csrftoken = formData.get('csrfmiddlewaretoken');
+            
+            fetch('{% url "cart_add" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.ok) {
+                    alert(' ¡Producto añadido al carrito!');
+                    
+                    const cartCount = document.getElementById('cart-count');
+                    if (cartCount) {
+                        cartCount.textContent = data.cart_count;
+                        cartCount.style.display = 'inline';
+                    }
+                } else {
+                    alert(' Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al añadir al carrito');
+            });
+        });
+    });
+</script>
+
+<style>
+.dashboard-container {
+    padding: 20px 0;
+}
+
+.dashboard-section {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-bottom: 30px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.section-header h3 {
+    margin: 0;
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.filtros-form {
+    display: grid;
+    grid-template-columns: 200px 1fr auto auto auto;
+    gap: 15px;
+    align-items: end;
+}
+
+.filtros-form .form-group {
+    margin: 0;
+}
+
+.filtros-form .btn {
+    padding: 8px 16px;
+}
+
+.catalogo {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.pastel-card {
+    transition: all 0.3s ease;
+    border: 1px solid #f0f0f0;
+    overflow: hidden;
+}
+
+.pastel-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(52,152,219,0.15);
+    border-color: #3498db;
+}
+
+.pastel-card .placeholder-image {
+    width: 100%;
+    height: 180px;
+    background: linear-gradient(135deg, #f5f6fa 0%, #e9ecef 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3em;
+}
+
+.pastel-card img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+}
+
+.card-category {
+    font-size: 0.85em;
+    color: #3498db;
+    margin: 10px 0 5px 0;
+    font-weight: 500;
+}
+
+.card-price {
+    font-size: 1.3em;
+    color: #27ae60;
+    font-weight: 600;
+    margin: 0;
+}
+
+.card-footer-custom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px !important;
+}
+
+.pedidos-section .table {
+    margin-bottom: 0;
+}
+
+.badge {
+    padding: 6px 12px;
+    font-size: 0.85em;
+}
+
+@media (max-width: 1200px) {
+    .filtros-form {
+        grid-template-columns: 1fr;
+    }
+    
+    .catalogo {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .catalogo {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+}
+
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-overlay.hidden {
+    display: none;
+}
+
+.modal-box {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #ecf0f1;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: #2c3e50;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #7f8c8d;
+}
+
+.close-btn:hover {
+    color: #e74c3c;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.user-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.info-item label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #2c3e50;
+}
+
+.info-item span {
+    font-size: 1rem;
+    color: #34495e;
+    word-break: break-word;
+    padding: 8px;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+}
+
+<script>
+    function mostrarInfoUsuario() {
+        const modal = document.getElementById('modal-info-usuario');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarInfoUsuario(event) {
+        // Si es un evento de clic, solo cerrar si es en el overlay mismo (no en el modal-box)
+        if (event) {
+            if (event.target.id === 'modal-info-usuario') {
+                // Clic en el overlay de fondo
+                document.getElementById('modal-info-usuario').classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }
+            // Si es clic en el botón X, el event.stopPropagation() ya lo previene y ejecuta esta función
+            if (event.target.classList.contains('close-btn')) {
+                document.getElementById('modal-info-usuario').classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }
+        } else {
+            // Llamada directa sin evento (desde X o Escape)
+            document.getElementById('modal-info-usuario').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            const modal = document.getElementById('modal-info-usuario');
+            if (!modal.classList.contains('hidden')) {
+                modal.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }
+        }
+    });
+</script>
+</style>
+{% endblock %}

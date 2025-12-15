@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Panel del Repostero</h2>
+    
+    
+    <div id="modal-info-usuario" class="modal-overlay hidden" onclick="cerrarInfoUsuario(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3>Información del Usuario</h3>
+                <button class="close-btn" onclick="cerrarInfoUsuario()">&#x2717;</button>
+            </div>
+            <div class="modal-body">
+                <div class="user-info-grid">
+                    <div class="info-item">
+                        <label>Nombre:</label>
+                        <span>{{ usuario.get_full_name }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Usuario:</label>
+                        <span>{{ usuario.username }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Cargo:</label>
+                        <span>{{ usuario.get_tipo_usuario_display }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Teléfono:</label>
+                        <span>{{ usuario.telefono|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Correo:</label>
+                        <span>{{ usuario.email|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Registrado desde:</label>
+                        <span>{{ usuario.fecha_registro|date:"d/m/Y H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    
+    <div class="dashboard-section">
+        <h3>Pedidos en Preparación</h3>
+        {% if pedidos_en_preparacion %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Pedido #</th>
+                            <th>Pasteles</th>
+                            <th>Fecha de Entrega</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pedido in pedidos_en_preparacion %}
+                        <tr>
+                            <td><strong>{{ pedido.numero_pedido }}</strong></td>
+                            <td>
+                                {% for item in pedido.items.all %}
+                                    <div>{{ item.cantidad }}x {{ item.pastel.nombre }}</div>
+                                {% endfor %}
+                            </td>
+                            <td>{{ pedido.fecha_entrega|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                <span class="estado estado-{{ pedido.estado }}">
+                                    {{ pedido.get_estado_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <form method="post" action="/dashboard/pedidos/marcar-listo/{{ pedido.id }}/" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-sm">Marcar como Listo</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>No hay pedidos en preparación.</p>
+        {% endif %}
+    </div>
+
+    
+    <div class="dashboard-section">
+        <h3>Materias Primas con Stock Bajo</h3>
+        {% if materias_primas_bajas %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Cantidad Actual</th>
+                            <th>Cantidad Mínima</th>
+                            <th>Unidad de Medida</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for materia in materias_primas_bajas %}
+                        <tr>
+                            <td>{{ materia.nombre }}</td>
+                            <td>{{ materia.cantidad_actual }}</td>
+                            <td>{{ materia.cantidad_minima }}</td>
+                            <td>{{ materia.unidad_medida }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>No hay materias primas con stock bajo.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    function mostrarInfoUsuario() {
+        document.getElementById('modal-info-usuario').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarInfoUsuario(event) {
+        if (event && event.target.id !== 'modal-info-usuario') return;
+        document.getElementById('modal-info-usuario').classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            cerrarInfoUsuario();
+        }
+    });
+</script>
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .modal-overlay.hidden {
+        display: none;
+    }
+
+    .modal-box {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        max-width: 600px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+
+    .modal-header h3 {
+        margin: 0;
+        color: #2c3e50;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #7f8c8d;
+    }
+
+    .close-btn:hover {
+        color: #e74c3c;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    .user-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .info-item label {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #2c3e50;
+    }
+
+    .info-item span {
+        font-size: 1rem;
+        color: #34495e;
+        word-break: break-word;
+        padding: 8px;
+        background-color: #f8f9fa;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}

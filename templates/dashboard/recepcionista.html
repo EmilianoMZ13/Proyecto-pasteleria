@@ -1,0 +1,914 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="recepcionista-dashboard">
+    <h1 class="dashboard-title">Panel del Recepcionista</h1>
+
+    
+    <div id="modal-info-usuario" class="modal-overlay hidden" onclick="cerrarInfoUsuario(event)">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3>Información del Usuario</h3>
+                <button class="close-btn" onclick="cerrarInfoUsuario()">&#x2717;</button>
+            </div>
+            <div class="modal-body">
+                <div class="user-info-grid">
+                    <div class="info-item">
+                        <label>Nombre:</label>
+                        <span>{{ usuario.get_full_name }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Usuario:</label>
+                        <span>{{ usuario.username }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Cargo:</label>
+                        <span>{{ usuario.get_tipo_usuario_display }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Teléfono:</label>
+                        <span>{{ usuario.telefono|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Correo:</label>
+                        <span>{{ usuario.email|default:"No registrado" }}</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Registrado desde:</label>
+                        <span>{{ usuario.fecha_registro|date:"d/m/Y H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    
+    <div class="buttons-container">
+        <button class="action-btn btn-pedidos-listos" onclick="mostrarModal('pedidos-listos')">
+            <div class="btn-icon">&#x1F4E6;</div>
+            <div class="btn-text">
+                <h3>Pedidos Listos</h3>
+                <p>para Entregar</p>
+            </div>
+        </button>
+
+        <button class="action-btn btn-pedidos-hoy" onclick="mostrarModal('pedidos-hoy')">
+            <div class="btn-icon">&#x1F4C5;</div>
+            <div class="btn-text">
+                <h3>Pedidos del Día</h3>
+                <p>Vista General</p>
+            </div>
+        </button>
+
+        <button class="action-btn btn-pasteles" onclick="mostrarModal('pasteles')">
+            <div class="btn-icon">&#x1F370;</div>
+            <div class="btn-text">
+                <h3>Pasteles</h3>
+                <p>Disponibles</p>
+            </div>
+        </button>
+    </div>
+
+    
+    <div id="pedidos-listos" class="modal-content hidden">
+        <div class="modal-header">
+            <h2>&#x1F4E6; Pedidos Listos para Entregar</h2>
+            <button class="close-btn" onclick="cerrarModal('pedidos-listos')">&#x2717;</button>
+        </div>
+        <div class="modal-body">
+            {% if pedidos_por_entregar %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Nº Pedido</th>
+                                <th>Cliente</th>
+                                <th>Pastel</th>
+                                <th>Fecha Entrega</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_por_entregar %}
+                            <tr>
+                                <td class="pedido-id">#{{ pedido.id }}</td>
+                                <td>{{ pedido.cliente.usuario.first_name }} {{ pedido.cliente.usuario.last_name }}</td>
+                                <td>{{ pedido.pastel.nombre }}</td>
+                                <td>{{ pedido.fecha_entrega|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <button class="btn btn-success btn-sm">&#x2713; Entregado</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p class="empty-icon">&#x1F4ED;</p>
+                    <p class="empty-text">No hay pedidos listos para entregar.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    
+    <div id="pedidos-hoy" class="modal-content hidden">
+        <div class="modal-header">
+            <h2>&#x1F4C5; Pedidos del Día</h2>
+            <button class="close-btn" onclick="cerrarModal('pedidos-hoy')">&#x2717;</button>
+        </div>
+        <div class="modal-body">
+            {% if pedidos_hoy %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Nº Pedido</th>
+                                <th>Cliente</th>
+                                <th>Pastel</th>
+                                <th>Estado</th>
+                                <th>Hora Entrega</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_hoy %}
+                            <tr>
+                                <td class="pedido-id">#{{ pedido.id }}</td>
+                                <td>{{ pedido.cliente.usuario.first_name }} {{ pedido.cliente.usuario.last_name }}</td>
+                                <td>{{ pedido.pastel.nombre }}</td>
+                                <td><span class="badge badge-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span></td>
+                                <td>{{ pedido.fecha_entrega|date:"H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p class="empty-icon">&#x1F4ED;</p>
+                    <p class="empty-text">No hay pedidos programados para hoy.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    
+    <div id="pasteles" class="modal-content hidden">
+        <div class="modal-header">
+            <h2>&#x1F370; Pasteles Disponibles</h2>
+            <button class="close-btn" onclick="cerrarModal('pasteles')">&#x2717;</button>
+        </div>
+        <div class="modal-body">
+            {% if pasteles_disponibles %}
+                <div class="pasteles-grid">
+                    {% for pastel in pasteles_disponibles %}
+                    <div class="pastel-card">
+                        <div class="pastel-image-container">
+                            {% if pastel.imagen %}
+                                <img src="{{ pastel.imagen.url }}" alt="{{ pastel.nombre }}" class="pastel-image">
+                            {% else %}
+                                <div class="pastel-image-placeholder">&#x1F370;</div>
+                            {% endif %}
+                        </div>
+                        <div class="pastel-info">
+                            <h4>{{ pastel.nombre }}</h4>
+                            <p class="pastel-description">{{ pastel.descripcion }}</p>
+                            <div class="pastel-footer">
+                                <span class="pastel-price">${{ pastel.precio }}</span>
+                                <button class="btn btn-primary btn-sm" onclick="mostrarDetallesPastel({{ pastel.id }}, '{{ pastel.nombre }}', '{{ pastel.descripcion }}', {{ pastel.precio }}, '{% if pastel.imagen %}{{ pastel.imagen.url }}{% endif %}')">+ Mostrar</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p class="empty-icon">&#x1F6AB;</p>
+                    <p class="empty-text">No hay pasteles disponibles en este momento.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    
+    <div id="detalles-pastel" class="modal-content hidden">
+        <div class="modal-header">
+            <h2>&#x1F370; Detalles del Pastel</h2>
+            <button class="close-btn" onclick="cerrarModal('detalles-pastel')">&#x2717;</button>
+        </div>
+        <div class="modal-body">
+            <div class="detalles-pastel-container">
+                <div class="detalles-pastel-imagen">
+                    <img id="detalles-imagen" src="" alt="Pastel" class="detalles-imagen-grande">
+                </div>
+                <div class="detalles-pastel-info">
+                    <h3 id="detalles-nombre"></h3>
+                    <p id="detalles-descripcion" class="detalles-descripcion"></p>
+                    <p class="detalles-precio">
+                        Precio: <span id="detalles-precio-valor">$0.00</span>
+                    </p>
+
+                    <form id="form-crear-pedido" method="post" action="{% url 'crear_pedido_recepcionista' %}">
+                        {% csrf_token %}
+                        
+                        <div class="form-group">
+                            <label for="cantidad">Cantidad de Pasteles:</label>
+                            <input type="number" id="cantidad" name="cantidad" min="1" value="1" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="nombre_receptor">Nombre del Cliente/Receptor:</label>
+                            <input type="text" id="nombre_receptor" name="nombre_receptor" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="telefono">Teléfono de Entrega:</label>
+                            <input type="tel" id="telefono" name="telefono_entrega" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tipo_entrega">Tipo de Entrega:</label>
+                            <select id="tipo_entrega" name="tipo_entrega" required>
+                                <option value="domicilio">Envío a Domicilio</option>
+                                <option value="tienda">Recoger en la Tienda</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="grupo-direccion">
+                            <label for="direccion">Dirección de Entrega:</label>
+                            <textarea id="direccion" name="direccion_entrega" rows="3"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fecha_entrega">Fecha y Hora de Entrega:</label>
+                            <input type="datetime-local" id="fecha_entrega" name="fecha_entrega" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="notas">Notas Especiales:</label>
+                            <textarea id="notas" name="notas" rows="3" placeholder="Decoraciones personalizadas, alergias, etc."></textarea>
+                        </div>
+
+                        <input type="hidden" id="pastel_id" name="pastel_id">
+                        
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">&#x2713; Crear Pedido</button>
+                            <button type="button" class="btn btn-secondary" onclick="cerrarModal('detalles-pastel')">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .recepcionista-dashboard {
+        padding: 40px 20px;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-title {
+        text-align: center;
+        margin-bottom: 50px;
+        color: #2d3436;
+        font-size: 2.5rem;
+        font-weight: bold;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+
+    /* Contenedor de botones (estilo previo): tarjetas iguales en fila */
+    .buttons-container {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+    }
+
+    .action-btn {
+        background: white;
+        border: none;
+        border-radius: 15px;
+        padding: 30px;
+        width: 280px;
+        height: 220px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .action-btn:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    }
+
+    .btn-pedidos-listos { border-left: 5px solid #27ae60; }
+    .btn-pedidos-hoy { border-left: 5px solid #3498db; }
+    .btn-pasteles { border-left: 5px solid #e74c3c; }
+
+    .action-btn .btn-icon {
+        font-size: 40px;
+        transition: font-size 0.3s ease;
+    }
+
+    .btn-text h3 {
+        margin: 0;
+        color: #2c3e50;
+    }
+
+    .btn-text p {
+        margin: 0;
+        color: #636e72;
+    }
+
+    .btn-icon {
+        font-size: 40px;
+        transition: font-size 0.3s ease;
+    }
+
+    .btn-text {
+        text-align: center;
+    }
+
+    .btn-text h3 {
+        margin: 0;
+        font-size: 1.5rem;
+        color: #2d3436;
+        transition: color 0.3s ease;
+    }
+
+    .btn-text p {
+        margin: 5px 0 0 0;
+        color: #636e72;
+        font-size: 0.9rem;
+        transition: color 0.3s ease;
+    }
+
+    /* Modales */
+    .modal-content {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .modal-content.hidden {
+        display: none;
+    }
+
+    .modal-content:not(.hidden) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideUp {
+        from {
+            transform: translateY(30px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .modal-header,
+    .modal-body {
+        background: white;
+        border-radius: 10px;
+    }
+
+    .modal-content:not(.hidden) > div {
+        animation: slideUp 0.3s ease;
+        max-width: 90%;
+        max-height: 90vh;
+        overflow: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 25px 30px;
+        border-bottom: 2px solid #ecf0f1;
+        border-radius: 10px 10px 0 0;
+    }
+
+    .modal-header h2 {
+        margin: 0;
+        color: #2d3436;
+        font-size: 1.8rem;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 28px;
+        color: #636e72;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+
+    .close-btn:hover {
+        color: #e74c3c;
+    }
+
+    .modal-body {
+        padding: 30px;
+        border-radius: 0 0 10px 10px;
+    }
+
+    /* Tabla responsiva */
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+    .table thead {
+        background: #f8f9fa;
+    }
+
+    .table th {
+        padding: 15px;
+        text-align: left;
+        color: #2d3436;
+        font-weight: 600;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .table td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .table tbody tr:hover {
+        background: #f8f9fa;
+    }
+
+    .pedido-id {
+        color: #3498db;
+        font-weight: bold;
+    }
+
+    .badge {
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .badge-pendiente {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .badge-confirmado {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .badge-en_preparacion {
+        background: #ffeaa7;
+        color: #d63031;
+    }
+
+    .badge-listo {
+        background: #c3e6cb;
+        color: #155724;
+    }
+
+    .badge-entregado {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    /* Grid de pasteles */
+    .pasteles-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 20px;
+    }
+
+    .pastel-card {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        border: 1px solid #ecf0f1;
+    }
+
+    .pastel-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .pastel-image-container {
+        width: 100%;
+        height: 200px;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .pastel-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .pastel-image-placeholder {
+        font-size: 60px;
+    }
+
+    .pastel-info {
+        padding: 15px;
+    }
+
+    .pastel-info h4 {
+        margin: 0 0 8px 0;
+        color: #2d3436;
+        font-size: 1.1rem;
+    }
+
+    .pastel-description {
+        margin: 0 0 12px 0;
+        color: #636e72;
+        font-size: 0.85rem;
+        line-height: 1.4;
+    }
+
+    .pastel-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .pastel-price {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #e74c3c;
+    }
+
+    /* Detalles Pastel Modal */
+    .detalles-pastel-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        align-items: start;
+    }
+
+    .detalles-pastel-imagen {
+        display: flex;
+        justify-content: center;
+    }
+
+    .detalles-imagen-grande {
+        width: 100%;
+        max-width: 400px;
+        height: auto;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .detalles-pastel-info h3 {
+        margin: 0 0 15px 0;
+        color: #2d3436;
+        font-size: 2rem;
+    }
+
+    .detalles-descripcion {
+        color: #636e72;
+        font-size: 1rem;
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
+
+    .detalles-precio {
+        font-size: 1.3rem;
+        color: #2d3436;
+        margin-bottom: 25px;
+        font-weight: 600;
+    }
+
+    .detalles-precio span {
+        color: #e74c3c;
+        font-size: 1.5rem;
+    }
+
+    /* Formulario crear pedido */
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: #2d3436;
+        font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 0.95rem;
+        font-family: inherit;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 25px;
+    }
+
+    .form-actions button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 5px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-success {
+        background: #27ae60;
+        color: white;
+    }
+
+    .btn-success:hover {
+        background: #229954;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+    }
+
+    .btn-secondary {
+        background: #95a5a6;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background: #7f8c8d;
+    }
+
+    /* Estado vacío */
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+    }
+
+    .empty-icon {
+        font-size: 64px;
+        margin: 0 0 15px 0;
+    }
+
+    .empty-text {
+        color: #636e72;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .buttons-container {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .action-btn {
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .dashboard-title {
+            font-size: 2rem;
+        }
+
+        .pasteles-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .modal-content:not(.hidden) > div {
+            max-width: 95%;
+            max-height: 95vh;
+        }
+
+        .detalles-pastel-container {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+    }
+</style>
+
+<script>
+    function mostrarModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    function mostrarDetallesPastel(pastelId, nombre, descripcion, precio, imagen) {
+        
+        document.getElementById('detalles-nombre').textContent = nombre;
+        document.getElementById('detalles-descripcion').textContent = descripcion;
+        document.getElementById('detalles-precio-valor').textContent = '$' + parseFloat(precio).toFixed(2);
+        document.getElementById('pastel_id').value = pastelId;
+        
+        
+        const imgElement = document.getElementById('detalles-imagen');
+        if (imagen && imagen.trim() !== '') {
+            imgElement.src = imagen;
+        } else {
+            imgElement.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"%3E%3Crect fill="%23f8f9fa" width="200" height="200"/%3E%3Ctext x="100" y="100" font-size="80" text-anchor="middle" dy="0.3em"%3E&#x1F372;%3C/text%3E%3C/svg%3E';
+        }
+        
+        
+        mostrarModal('detalles-pastel');
+    }
+
+    
+    document.getElementById('tipo_entrega').addEventListener('change', function() {
+        const direccionGrupo = document.getElementById('grupo-direccion');
+        if (this.value === 'domicilio') {
+            direccionGrupo.style.display = 'block';
+            document.getElementById('direccion').required = true;
+        } else {
+            direccionGrupo.style.display = 'none';
+            document.getElementById('direccion').required = false;
+        }
+    });
+
+    
+    document.addEventListener('click', function(event) {
+        if (event.target.classList.contains('modal-content')) {
+            event.target.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+    });
+
+    
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            const modales = document.querySelectorAll('.modal-content:not(.hidden)');
+            modales.forEach(modal => {
+                modal.classList.add('hidden');
+            });
+            document.body.style.overflow = 'auto';
+        }
+    });
+</script>
+
+<script>
+    function mostrarInfoUsuario() {
+        document.getElementById('modal-info-usuario').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarInfoUsuario(event) {
+        if (event && event.target.id !== 'modal-info-usuario') return;
+        document.getElementById('modal-info-usuario').classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            cerrarInfoUsuario();
+        }
+    });
+</script>
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .modal-overlay.hidden {
+        display: none;
+    }
+
+    .modal-box {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        max-width: 600px;
+        width: 90%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        border-bottom: 1px solid #ecf0f1;
+    }
+
+    .modal-header h3 {
+        margin: 0;
+        color: #2c3e50;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #7f8c8d;
+    }
+
+    .close-btn:hover {
+        color: #e74c3c;
+    }
+
+    .modal-body {
+        padding: 20px;
+    }
+
+    .user-info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .info-item label {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #2c3e50;
+    }
+
+    .info-item span {
+        font-size: 1rem;
+        color: #34495e;
+        word-break: break-word;
+        padding: 8px;
+        background-color: #f8f9fa;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}

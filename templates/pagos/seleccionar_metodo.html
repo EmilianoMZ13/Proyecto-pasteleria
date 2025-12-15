@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container">
+    <h2>Seleccionar Método de Pago</h2>
+    <p>Pedido: #{{ pedido.id }} - Total: <strong>${{ pedido.total }}</strong></p>
+
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="metodo">Método de Pago</label>
+            <select name="metodo" id="metodo" class="form-control">
+                <option value="transferencia">Transferencia Bancaria</option>
+                <option value="tarjeta">Tarjeta de Crédito/Débito</option>
+                <option value="efectivo">Efectivo</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Continuar</button>
+    </form>
+</div>
+{% endblock %}

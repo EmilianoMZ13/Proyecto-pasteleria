@@ -1,0 +1,217 @@
+ {% extends 'base.html' %}
+
+{% block content %}
+<div class="container procesar-pago-page">
+    <div class="procesar-box">
+        <div class="payment-icon"></div>
+        <h2>Confirmar Pago</h2>
+        
+        <div class="order-summary">
+            <h4>Resumen del Pedido</h4>
+            <div class="info-row">
+                <span class="label">Número de Pedido:</span>
+                <span class="value">{{ pedido.numero_pedido }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Total a Pagar:</span>
+                <span class="value" style="color: #27ae60; font-weight: 600;">${{ pedido.total }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">Método de Pago:</span>
+                <span class="value">
+                    {% if pago.metodo_pago == 'transferencia' %}
+                         Transferencia Bancaria
+                    {% elif pago.metodo_pago == 'tarjeta' %}
+                         Tarjeta de Crédito/Débito
+                    {% elif pago.metodo_pago == 'efectivo' %}
+                         Efectivo
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if pago.metodo_pago == 'transferencia' %}
+        <div class="payment-instructions">
+            <h4>&#x1F4CB; Instrucciones de Transferencia</h4>
+            <div class="instruction-box">
+                <p><strong>Banco:</strong> Tu Banco Local</p>
+                <p><strong>Cuenta:</strong> XXXXXXXXXX</p>
+                <p><strong>Titular:</strong> Pastelería XYZ</p>
+                <p><strong>Concepto:</strong> Pedido {{ pedido.numero_pedido }}</p>
+                <p><strong>Monto:</strong> ${{ pedido.total }}</p>
+            </div>
+            <p class="note"> Por favor, realiza la transferencia y luego confirma el pago aquí.</p>
+        </div>
+        {% elif pago.metodo_pago == 'tarjeta' %}
+        <div class="payment-instructions">
+            <h4> Pago con Tarjeta</h4>
+            <div class="instruction-box">
+                <p>Aquí irá la integración con pasarela de pago (Stripe, PayPal, etc.)</p>
+                <p>Por ahora, procede con la confirmación manual.</p>
+            </div>
+        </div>
+        {% elif pago.metodo_pago == 'efectivo' %}
+        <div class="payment-instructions">
+            <h4> Pago en Efectivo</h4>
+            <div class="instruction-box">
+                <p><strong>Monto a Pagar:</strong> ${{ pedido.total }}</p>
+                <p>Deberás pagar en efectivo al retirar o recibir tu pedido.</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <form method="post" class="confirmation-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="confirmar_pago" name="confirmar_pago" required>
+                    <label for="confirmar_pago">
+                        Confirmo que he realizado el pago de <strong>${{ pedido.total }}</strong> mediante {{ pago.get_metodo_pago_display }}
+                    </label>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg">&#x2713; Confirmar Pago</button>
+            <a href="{% url 'pagos:seleccionar_metodo' pedido.id %}" class="btn btn-outline-secondary btn-lg">← Cambiar Método</a>
+        </form>
+    </div>
+</div>
+
+<style>
+.procesar-pago-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+    padding: 30px 0;
+}
+
+.procesar-box {
+    background: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    max-width: 600px;
+    width: 100%;
+}
+
+.payment-icon {
+    font-size: 3em;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.procesar-box h2 {
+    color: #2c3e50;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.procesar-box h4 {
+    color: #2c3e50;
+    margin-top: 25px;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #ecf0f1;
+    padding-bottom: 10px;
+}
+
+.order-summary, .payment-instructions {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-row .label {
+    color: #7f8c8d;
+    font-weight: 500;
+}
+
+.info-row .value {
+    color: #2c3e50;
+    text-align: right;
+}
+
+.instruction-box {
+    background: white;
+    padding: 15px;
+    border-left: 4px solid #3498db;
+    border-radius: 4px;
+    margin: 15px 0;
+}
+
+.instruction-box p {
+    margin: 8px 0;
+    color: #2c3e50;
+}
+
+.note {
+    color: #e74c3c;
+    font-weight: 500;
+    margin-top: 15px;
+    padding: 10px;
+    background: #fadbd8;
+    border-radius: 4px;
+}
+
+.confirmation-form {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 2px solid #ecf0f1;
+}
+
+.confirmation-form .form-group {
+    margin-bottom: 20px;
+}
+
+.checkbox-wrapper {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.checkbox-wrapper input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    cursor: pointer;
+    margin-top: 2px;
+    accent-color: #27ae60;
+}
+
+.checkbox-wrapper label {
+    cursor: pointer;
+    color: #2c3e50;
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.confirmation-form .btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 20px;
+    font-size: 16px;
+}
+
+@media (max-width: 768px) {
+    .procesar-box {
+        padding: 25px;
+    }
+
+    .procesar-pago-page {
+        padding: 15px;
+    }
+}
+</style>
+{% endblock %}
